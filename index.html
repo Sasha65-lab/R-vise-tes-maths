@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Geometry Dash Mobile</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #1e1e1e, #111);
+    font-family: sans-serif;
+  }
+
+  #game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #4a90e2, #50e3c2);
+  }
+
+  #player {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background-color: #ff0;
+    bottom: 0;
+    left: 50px;
+    border-radius: 5px;
+  }
+
+  .obstacle {
+    position: absolute;
+    width: 50px;
+    background-color: #f00;
+    bottom: 0;
+  }
+
+  .platform {
+    position: absolute;
+    width: 150px;
+    height: 20px;
+    background-color: #555;
+  }
+
+  #score {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: #fff;
+    font-size: 24px;
+    z-index: 100;
+  }
+
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="player"></div>
+  <div id="score">Score: 0</div>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreDisplay = document.getElementById("score");
+
+let playerBottom = 0;
+let jumping = false;
+let gravity = 5;
+let obstacles = [];
+let platforms = [];
+let score = 0;
+let gameSpeed = 5;
+
+// Saut du joueur
+function jump() {
+  if (jumping) return;
+  jumping = true;
+  let jumpHeight = 0;
+  const upInterval = setInterval(() => {
+    if (jumpHeight >= 150) {
+      clearInterval(upInterval);
+      const downInterval = setInterval(() => {
+        if (playerBottom <= 0) {
+          clearInterval(downInterval);
+          jumping = false;
+          playerBottom = 0;
+          player.style.bottom = playerBottom + "px";
+        } else {
+          playerBottom -= gravity;
+          player.style.bottom = playerBottom + "px";
+        }
+      }, 20);
+    } else {
+      playerBottom += gravity;
+      jumpHeight += gravity;
+      player.style.bottom = playerBottom + "px";
+    }
+  }, 20);
+}
+
+// Événements tactiles et clavier
+document.addEventListener("touchstart", jump);
+document.addEventListener("keydown", e => { if(e.code === "Space") jump(); });
+
+// Générer obstacles aléatoires
+function createObstacle() {
+  const obs = document.createElement("div");
+  obs.classList.add("obstacle");
+  obs.style.height = `${50 + Math.random()*100}px`; // hauteur aléatoire
+  obs.style.right = "-60px";
+  game.appendChild(obs);
+  obstacles.push(obs);
+}
+
+// Générer plateformes aléatoires
+function createPlatform() {
+  const plat = document.createElement("div");
+  plat.classList.add("platform");
+  plat.style.bottom = `${100 + Math.random()*150}px`;
+  plat.style.right = "-200px";
+  game.appendChild(plat);
+  platforms.push(plat);
+}
+
+// Déplacer obstacles et plateformes, vérifier collisions
+function moveObjects() {
+  // Obstacles
+  obstacles.forEach((obs, index) => {
+    let right = parseFloat(obs.style.right);
+    right += gameSpeed;
+    obs.style.right = right + "px";
+
+    let obsLeft = window.innerWidth - right;
+    let obsHeight = parseFloat(obs.style.height);
+
+    if (
+      50 < obsLeft + 50 && 50 + 50 > obsLeft && playerBottom < obsHeight
+    ) {
+      alert(`Game Over! Score: ${score}`);
+      location.reload();
+    }
+
+    if (right > window.innerWidth + 60) {
+      obs.remove();
+      obstacles.splice(index, 1);
+      score++;
+      scoreDisplay.textContent = `Score: ${score}`;
+      if (score % 5 === 0) gameSpeed += 0.5;
+    }
+  });
+
+  // Plateformes
+  platforms.forEach((plat, index) => {
+    let right = parseFloat(plat.style.right);
+    right += gameSpeed;
+    plat.style.right = right + "px";
+
+    if (right > window.innerWidth + 200) {
+      plat.remove();
+      platforms.splice(index,1);
+    }
+  });
+
+  requestAnimationFrame(moveObjects);
+}
+
+// Génération régulière
+setInterval(createObstacle, 2000);
+setInterval(createPlatform, 4000);
+
+moveObjects();
+</script>
+</body>
+</html>
